@@ -79,6 +79,10 @@ type ConfigSettings struct {
 	NewAdminAddress        string
 	NewFeeRecipientAddress string
 	MintAuthorities        []string
+
+	// withdraw related
+	UnstakeAccount   string
+	RecipientAccount string
 }
 
 func LoadSettingsConfig(configFilePath string) (*ConfigSettings, error) {

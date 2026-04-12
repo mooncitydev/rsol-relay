@@ -74,6 +74,7 @@ func stakeManagerCmd() *cobra.Command {
 		stakeManagerRemoveValidator(),
 		stakeManagerTransferAdminCmd(),
 		stakeManagerTransferFeeRecipientCmd(),
+		withdrawStakeManagerCmd(),
 	)
 	return cmd
 }

@@ -18,3 +18,6 @@ RemoveValidatorAddress = "" # used by stake-manager remove-validator
 MintAuthorities = []        # used by mint-manager set-mint-auth
 NewAdminAddress = ""        # used by mint-manager/stake-manger transfer-admin
 NewFeeRecipientAddress = "" # used by stake-manger transfer-fee-recipient
+
+UnstakeAccount   = "<unstake account pubkey>"
+RecipientAccount = "<recipient pubkey>"
