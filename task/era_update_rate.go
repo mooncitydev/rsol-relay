@@ -24,7 +24,7 @@ func (task *Task) EraUpdataRate() error {
 		Commitment: client.CommitmentConfirmed,
 	})
 	if err != nil {
-		fmt.Printf("get recent block hash error, err: %v\n", err)
+		return fmt.Errorf("eraupdaterate get latest blockhash: %w", err)
 	}
 
 	rSolMint := stakeManager.RSolMint
@@ -48,16 +48,16 @@ func (task *Task) EraUpdataRate() error {
 	})
 
 	if err != nil {
-		fmt.Printf("generate tx error, err: %v\n", err)
+		return fmt.Errorf("eraupdaterate create raw tx: %w", err)
 	}
 	txHash, err := task.client.SendRawTransaction(context.Background(), rawTx)
 	if err != nil {
-		fmt.Printf("send tx error, err: %v\n", err)
+		return fmt.Errorf("eraupdaterate send raw tx: %w", err)
 	}
 
 	logrus.Infof("EraUpdateRate send tx hash: %s, pipelineActive: %d, eraSnapshotActive: %d, eraProcessActive: %d, rate(old): %d",
 		txHash, stakeManager.Active, stakeManager.EraProcessData.OldActive, stakeManager.EraProcessData.NewActive, stakeManager.Rate)
-	if err := task.waitTx(txHash); err != nil {
+	if waitErr := task.waitTx(txHash); waitErr != nil {
 		stakeManagerNew, err := task.client.GetStakeManager(context.Background(), task.cfg.StakeManagerAddress)
 		if err != nil {
 			return err
@@ -67,7 +67,7 @@ func (task *Task) EraUpdataRate() error {
 			logrus.Infof("EraUpdateRate success, rate(new): %d", stakeManagerNew.Rate)
 			return nil
 		}
-		return err
+		return waitErr
 	}
 	stakeManagerNew, err := task.client.GetStakeManager(context.Background(), task.cfg.StakeManagerAddress)
 	if err != nil {

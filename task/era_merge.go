@@ -58,7 +58,7 @@ func (task *Task) EraMerge() error {
 				Commitment: client.CommitmentConfirmed,
 			})
 			if err != nil {
-				fmt.Printf("get recent block hash error, err: %v\n", err)
+				return fmt.Errorf("eramerge get latest blockhash: %w", err)
 			}
 			srcStakeAccount := accounts[1]
 			dstStakeAccount := accounts[0]
@@ -77,16 +77,16 @@ func (task *Task) EraMerge() error {
 				RecentBlockHash: res.Blockhash,
 			})
 			if err != nil {
-				fmt.Printf("generate tx error, err: %v\n", err)
+				return fmt.Errorf("eramerge create raw tx: %w", err)
 			}
 			txHash, err := task.client.SendRawTransaction(context.Background(), rawTx)
 			if err != nil {
-				fmt.Printf("send tx error, err: %v\n", err)
+				return fmt.Errorf("eramerge send raw tx: %w", err)
 			}
 
 			logrus.Infof("EraMerge send tx hash: %s, srcStakeAccount: %s, dstStakeAccount: %s",
 				txHash, srcStakeAccount.ToBase58(), dstStakeAccount.ToBase58())
-			if err := task.waitTx(txHash); err != nil {
+			if waitErr := task.waitTx(txHash); waitErr != nil {
 				stakeManagerNew, err := task.client.GetStakeManager(context.Background(), task.cfg.StakeManagerAddress)
 				if err != nil {
 					return err
@@ -101,7 +101,7 @@ func (task *Task) EraMerge() error {
 					continue
 				}
 
-				return err
+				return waitErr
 			}
 
 			logrus.Info("EraMerge success")

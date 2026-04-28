@@ -44,7 +44,7 @@ func (task *Task) EraWithdraw() error {
 			Commitment: client.CommitmentConfirmed,
 		})
 		if err != nil {
-			fmt.Printf("get recent block hash error, err: %v\n", err)
+			return fmt.Errorf("erawithdraw get latest blockhash: %w", err)
 		}
 
 		rawTx, err := types.CreateRawTransaction(types.CreateRawTransactionParam{
@@ -62,24 +62,23 @@ func (task *Task) EraWithdraw() error {
 		})
 
 		if err != nil {
-			fmt.Printf("generate tx error, err: %v\n", err)
+			return fmt.Errorf("erawithdraw create raw tx: %w", err)
 		}
 		txHash, err := task.client.SendRawTransaction(context.Background(), rawTx)
 		if err != nil {
-			fmt.Printf("send tx error, err: %v\n", err)
+			return fmt.Errorf("erawithdraw send raw tx: %w", err)
 		}
 
 		logrus.Infof("EraWithdraw send tx hash: %s, stakeAccount: %s, withdrawAmount: %d",
 			txHash, stakeAccount.ToBase58(), stakeAccountInfo.Lamports)
 
-		if err := task.waitTx(txHash); err != nil {
-			_, err := task.client.GetStakeAccountInfo(context.Background(), stakeAccount.ToBase58())
-			if err != nil && err == client.ErrAccountNotFound {
+		if waitErr := task.waitTx(txHash); waitErr != nil {
+			_, accErr := task.client.GetStakeAccountInfo(context.Background(), stakeAccount.ToBase58())
+			if accErr == client.ErrAccountNotFound {
 				logrus.Info("EraWithdraw success")
 				return nil
 			}
-
-			return err
+			return waitErr
 		}
 
 		logrus.Info("EraWithdraw success")

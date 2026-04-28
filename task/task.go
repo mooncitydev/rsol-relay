@@ -181,6 +181,9 @@ func needUpdataRate(data *rsolprog.EraProcessData) bool {
 }
 
 func (t *Task) waitTx(txHash string) error {
+	if strings.TrimSpace(txHash) == "" {
+		return fmt.Errorf("waitTx: empty transaction signature (send likely failed)")
+	}
 	retry := 0
 	for {
 		if retry > 50 {

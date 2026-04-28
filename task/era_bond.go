@@ -24,7 +24,7 @@ func (task *Task) EraBond() error {
 		Commitment: client.CommitmentConfirmed,
 	})
 	if err != nil {
-		fmt.Printf("get recent block hash error, err: %v\n", err)
+		return fmt.Errorf("erabond get latest blockhash: %w", err)
 	}
 
 	stakeAccount := types.NewAccount() //random account
@@ -46,16 +46,16 @@ func (task *Task) EraBond() error {
 	})
 
 	if err != nil {
-		fmt.Printf("generate tx error, err: %v\n", err)
+		return fmt.Errorf("erabond create raw tx: %w", err)
 	}
 	txHash, err := task.client.SendRawTransaction(context.Background(), rawTx)
 	if err != nil {
-		fmt.Printf("send tx error, err: %v\n", err)
+		return fmt.Errorf("erabond send raw tx: %w", err)
 	}
 
 	logrus.Infof("EraBond send tx hash: %s, stakeAccount: %s, bond: %d",
 		txHash, stakeAccount.PublicKey.ToBase58(), stakeManager.EraProcessData.NeedBond)
-	if err := task.waitTx(txHash); err != nil {
+	if waitErr := task.waitTx(txHash); waitErr != nil {
 		stakeManagerNew, err := task.client.GetStakeManager(context.Background(), task.cfg.StakeManagerAddress)
 		if err != nil {
 			return err
@@ -64,7 +64,7 @@ func (task *Task) EraBond() error {
 			logrus.Info("EraBond success")
 			return nil
 		}
-		return err
+		return waitErr
 	}
 	logrus.Info("EraBond success")
 

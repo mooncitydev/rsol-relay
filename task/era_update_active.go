@@ -33,7 +33,7 @@ func (task *Task) EraUpdataActive() error {
 		Commitment: client.CommitmentConfirmed,
 	})
 	if err != nil {
-		fmt.Printf("get recent block hash error, err: %v\n", err)
+		return fmt.Errorf("eraupdateactive get latest blockhash: %w", err)
 	}
 	rawTx, err := types.CreateRawTransaction(types.CreateRawTransactionParam{
 		Instructions: []types.Instruction{
@@ -49,17 +49,17 @@ func (task *Task) EraUpdataActive() error {
 	})
 
 	if err != nil {
-		fmt.Printf("generate tx error, err: %v\n", err)
+		return fmt.Errorf("eraupdateactive create raw tx: %w", err)
 	}
 	txHash, err := task.client.SendRawTransaction(context.Background(), rawTx)
 	if err != nil {
-		fmt.Printf("send tx error, err: %v\n", err)
+		return fmt.Errorf("eraupdateactive send raw tx: %w", err)
 	}
 
 	logrus.Infof("EraUpdateActive send tx hash: %s, stakeAccount: %s, stakeAccoutActive: %d, eraSnapshotActive: %d, eraProcessActive(old): %d, eraProcessActive(new): %d",
 		txHash, stakeAccount.ToBase58(), stakeAccountInfo.StakeAccount.Info.Stake.Delegation.Stake, eraActive, eraProcessActive, eraProcessActive+stakeAccountInfo.StakeAccount.Info.Stake.Delegation.Stake)
 
-	if err := task.waitTx(txHash); err != nil {
+	if waitErr := task.waitTx(txHash); waitErr != nil {
 		stakeManagerNew, err := task.client.GetStakeManager(context.Background(), task.cfg.StakeManagerAddress)
 		if err != nil {
 			return err
@@ -68,10 +68,12 @@ func (task *Task) EraUpdataActive() error {
 			logrus.Info("EraUpdateActive success")
 			return nil
 		}
-		if stakeManagerNew.EraProcessData.PendingStakeAccounts[0] != stakeAccount {
+		if len(stakeManagerNew.EraProcessData.PendingStakeAccounts) > 0 &&
+			stakeManagerNew.EraProcessData.PendingStakeAccounts[0] != stakeAccount {
 			logrus.Info("EraUpdateActive success")
+			return nil
 		}
-		return err
+		return waitErr
 	}
 
 	logrus.Info("EraUpdateActive success")

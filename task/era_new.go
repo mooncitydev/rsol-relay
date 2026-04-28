@@ -32,7 +32,7 @@ func (task *Task) EraNew() error {
 		Commitment: client.CommitmentConfirmed,
 	})
 	if err != nil {
-		fmt.Printf("get recent block hash error, err: %v\n", err)
+		return fmt.Errorf("eranew get latest blockhash: %w", err)
 	}
 
 	rawTx, err := types.CreateRawTransaction(types.CreateRawTransactionParam{
@@ -47,15 +47,15 @@ func (task *Task) EraNew() error {
 		RecentBlockHash: res.Blockhash,
 	})
 	if err != nil {
-		fmt.Printf("generate tx error, err: %v\n", err)
+		return fmt.Errorf("eranew create raw tx: %w", err)
 	}
 	txHash, err := task.client.SendRawTransaction(context.Background(), rawTx)
 	if err != nil {
-		fmt.Printf("send tx error, err: %v\n", err)
+		return fmt.Errorf("eranew send raw tx: %w", err)
 	}
 
 	logrus.Infof("EraNew send tx hash: %s, newEra: %d", txHash, stakeManager.LatestEra+1)
-	if err := task.waitTx(txHash); err != nil {
+	if waitErr := task.waitTx(txHash); waitErr != nil {
 		stakeManagerNew, err := task.client.GetStakeManager(context.Background(), task.cfg.StakeManagerAddress)
 		if err != nil {
 			return err
@@ -65,7 +65,7 @@ func (task *Task) EraNew() error {
 			return nil
 		}
 
-		return err
+		return waitErr
 	}
 	logrus.Infof("EraNew success")
 

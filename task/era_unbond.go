@@ -31,7 +31,7 @@ func (task *Task) EraUnbond() error {
 		Commitment: client.CommitmentConfirmed,
 	})
 	if err != nil {
-		fmt.Printf("get recent block hash error, err: %v\n", err)
+		return fmt.Errorf("eraunbond get latest blockhash: %w", err)
 	}
 	splitStakeAccount := types.NewAccount() //random account
 
@@ -53,16 +53,16 @@ func (task *Task) EraUnbond() error {
 	})
 
 	if err != nil {
-		fmt.Printf("generate tx error, err: %v\n", err)
+		return fmt.Errorf("eraunbond create raw tx: %w", err)
 	}
 	txHash, err := task.client.SendRawTransaction(context.Background(), rawTx)
 	if err != nil {
-		fmt.Printf("send tx error, err: %v\n", err)
+		return fmt.Errorf("eraunbond send raw tx: %w", err)
 	}
 
 	logrus.Infof("EraUnbond send tx hash: %s, splitStakeAccount: %s, unbond: %d",
-		txHash, splitStakeAccount.PublicKey.ToBase58(), stakeManager.EraProcessData.NeedBond)
-	if err := task.waitTx(txHash); err != nil {
+		txHash, splitStakeAccount.PublicKey.ToBase58(), stakeManager.EraProcessData.NeedUnbond)
+	if waitErr := task.waitTx(txHash); waitErr != nil {
 		stakeManagerNew, err := task.client.GetStakeManager(context.Background(), task.cfg.StakeManagerAddress)
 		if err != nil {
 			return err
@@ -72,7 +72,7 @@ func (task *Task) EraUnbond() error {
 			return nil
 		}
 
-		return err
+		return waitErr
 	}
 
 	logrus.Info("EraUnbond success")
